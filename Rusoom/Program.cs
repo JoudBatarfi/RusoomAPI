@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Asp.Versioning;
 using Rusoom.Controllers;
 using Rusoom.Services.PrivacyPolicy;
+using Rusoom.Entities.Identity;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -68,6 +69,26 @@ builder.Services.AddApiVersioning(options =>
 .AddMvc().AddOpenApi();
 
 builder.Services.AddScoped<IPrivacyPolicyService, PrivacyPolicyService>();
+
+builder.Services.AddIdentityCore<Parent>(options => {
+    // User
+    options.User.RequireUniqueEmail = true;
+    options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._+";
+    // Password
+    options.Password.RequiredLength = 15;
+    options.Password.RequireDigit = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+    // Lockout
+    options.Lockout.AllowedForNewUsers = true;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    // SignIn
+    options.SignIn.RequireConfirmedEmail = true;
+    options.SignIn.RequireConfirmedAccount = false;
+    options.SignIn.RequireConfirmedPhoneNumber = false; 
+}).AddEntityFrameworkStores<RusoomDbContext>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
