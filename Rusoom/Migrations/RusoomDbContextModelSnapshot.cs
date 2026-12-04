@@ -249,7 +249,7 @@ namespace Rusoom.Migrations
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
-                    b.ToTable("AspNetUsers", "identity");
+                    b.ToTable("Parent", "identity");
                 });
 
             modelBuilder.Entity("Rusoom.Entities.Identity.ParentPolicyAcceptance", b =>
@@ -398,6 +398,52 @@ namespace Rusoom.Migrations
                             t.HasCheckConstraint("CK_RefreshToken_RevokedNotBeforeCreated", "[RevokedAtUtc] IS NULL OR [RevokedAtUtc] >= [CreatedAtUtc]");
 
                             t.HasCheckConstraint("CK_RefreshToken_TokenHashLength", "LEN([TokenHash]) = 64");
+                        });
+                });
+
+            modelBuilder.Entity("Rusoom.Entities.Identity.RegistrationEmailVerification", b =>
+                {
+                    b.Property<Guid>("RegistrationEmailVerificationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ConsumedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OtpHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("RegistrationEmailVerificationId");
+
+                    b.HasIndex("Email");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.ToTable("RegistrationEmailVerifications", "identity", t =>
+                        {
+                            t.HasCheckConstraint("CK_RegistrationEmailVerification_ConsumedNotBeforeCreated", "[ConsumedAtUtc] IS NULL OR [ConsumedAtUtc] >= [CreatedAtUtc]");
+
+                            t.HasCheckConstraint("CK_RegistrationEmailVerification_ExpiresNotBeforeCreated", "[ExpiresAtUtc] > [CreatedAtUtc]");
+
+                            t.HasCheckConstraint("CK_RegistrationEmailVerification_FailedAttempts", "[FailedAttempts] >= 0");
+
+                            t.HasCheckConstraint("CK_RegistrationEmailVerification_OtpHashLength", "LEN([OtpHash]) = 64");
                         });
                 });
 

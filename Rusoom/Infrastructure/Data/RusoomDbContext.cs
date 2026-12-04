@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Rusoom.Entities.Identity;
 using Rusoom.Entities.Children;
+using System.Net;
 
 namespace Rusoom.Infrastructure.Data
 {
@@ -18,17 +19,16 @@ namespace Rusoom.Infrastructure.Data
         public DbSet<PrivacyPolicyTranslation> PrivacyPolicyTranslations => Set<PrivacyPolicyTranslation>();
         public DbSet<ParentPolicyAcceptance> ParentPolicyAcceptances => Set<ParentPolicyAcceptance>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<RegistrationEmailVerification> RegistrationEmailVerifications => Set<RegistrationEmailVerification>();
 
-
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder) 
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.HasDefaultSchema("identity");
 
             // ChildAccess
             modelBuilder.Entity<ChildAccess>().ToTable(
-                "ChildAccess", 
+                "ChildAccess",
                 "children",
                 table => {
                     table.HasCheckConstraint(
@@ -41,7 +41,7 @@ namespace Rusoom.Infrastructure.Data
                         "[Role] = N'Owner' OR [DisplayLabel] IS NOT NULL");
                 }
                 );
-                
+
             modelBuilder.Entity<ChildAccess>()
                 .HasOne<Child>()
                 .WithMany()
@@ -55,7 +55,7 @@ namespace Rusoom.Infrastructure.Data
                 .OnDelete(DeleteBehavior.NoAction);
 
             modelBuilder.Entity<ChildAccess>()
-                .HasIndex(childAccess => new {childAccess.ParentId, childAccess.ChildId})
+                .HasIndex(childAccess => new { childAccess.ParentId, childAccess.ChildId })
                 .IsUnique();
 
             modelBuilder.Entity<ChildAccess>()
@@ -94,7 +94,9 @@ namespace Rusoom.Infrastructure.Data
                 .HasMaxLength(50);
 
             // Parent
-            modelBuilder.Entity<Parent>()
+            modelBuilder.Entity<Parent>().ToTable(
+                "Parent",
+                "identity")
                 .HasIndex(parent => parent.NormalizedEmail)
                 .IsUnique();
 
@@ -223,6 +225,61 @@ namespace Rusoom.Infrastructure.Data
                         );
                 });
 
+            // RegistrationEmailVerification
+            modelBuilder.Entity<RegistrationEmailVerification>()
+                .Property(registrationEmailVerification => registrationEmailVerification.Email)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            modelBuilder.Entity<RegistrationEmailVerification>()
+                .Property(registrationEmailVerification => registrationEmailVerification.OtpHash)
+                .HasMaxLength(64)
+                .IsRequired();
+
+            modelBuilder.Entity<RegistrationEmailVerification>()
+                .ToTable(
+                table => {
+                    table.HasCheckConstraint(
+                    "CK_RegistrationEmailVerification_FailedAttempts",
+                    "[FailedAttempts] >= 0"
+                    );
+
+                    table.HasCheckConstraint(
+                        "CK_RegistrationEmailVerification_ExpiresNotBeforeCreated",
+                        "[ExpiresAtUtc] > [CreatedAtUtc]"
+                    );
+
+                    table.HasCheckConstraint(
+                        "CK_RegistrationEmailVerification_OtpHashLength",
+                        "LEN([OtpHash]) = 64"
+                    );
+
+                    table.HasCheckConstraint(
+                        "CK_RegistrationEmailVerification_ConsumedNotBeforeCreated",
+                        "[ConsumedAtUtc] IS NULL OR [ConsumedAtUtc] >= [CreatedAtUtc]"
+                    );
+
+
+                });
+
+            modelBuilder.Entity<RegistrationEmailVerification>()
+                .Property(registrationEmailVerification => registrationEmailVerification.FailedAttempts)
+                .IsRequired();
+
+            modelBuilder.Entity<RegistrationEmailVerification>()
+                .Property(registrationEmailVerification => registrationEmailVerification.CreatedAtUtc)
+                .IsRequired();
+
+            modelBuilder.Entity<RegistrationEmailVerification>()
+                .Property(registrationEmailVerification => registrationEmailVerification.ExpiresAtUtc)
+                .IsRequired();
+
+            modelBuilder.Entity<RegistrationEmailVerification>()
+                .HasIndex(registrationEmailVerification => registrationEmailVerification.Email);
+
+            modelBuilder.Entity<RegistrationEmailVerification>()
+                .HasIndex(registrationEmailVerification => registrationEmailVerification.ExpiresAtUtc);
+           
         }
     }
 
