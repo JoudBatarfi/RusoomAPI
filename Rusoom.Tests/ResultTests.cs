@@ -45,7 +45,7 @@ public class ResultTests
     public void Fail_ValidError_ReturnsFailedResult()
     {
         // Arrange
-        Error error = new Error("Test.Error", "Test error message.");
+        Error error = new Error("Test.Error", "Test error message.", ErrorType.Failure);
 
         // Act
         var result = Result<string>.Fail(error);

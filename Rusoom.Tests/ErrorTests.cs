@@ -9,13 +9,15 @@ public class ErrorTests
         // Arrange
         string code = "EmailAlreadyExists";
         string message = "This email is already registered.";
+        ErrorType errorType = ErrorType.Conflict;
 
         // Act
-        var error = new Error(code, message);
+        var error = new Error(code, message, errorType);
 
         // Assert
         Assert.Equal(code, error.Code);
         Assert.Equal(message, error.Message);
+        Assert.Equal(errorType, error.ErrorType);
     }
 
     [Theory]
@@ -28,7 +30,7 @@ public class ErrorTests
         string message = "This email is already registered.";
 
         // Act & Assert
-        Assert.ThrowsAny<ArgumentException>(() => new Error(code!, message));
+        Assert.ThrowsAny<ArgumentException>(() => new Error(code!, message, ErrorType.Conflict));
     }
 
     [Theory]
@@ -41,7 +43,6 @@ public class ErrorTests
         string code = "EmailAlreadyExists";
 
         // Act & Assert
-        Assert.ThrowsAny<ArgumentException>(() => new Error(code, message!));
-
+        Assert.ThrowsAny<ArgumentException>(() => new Error(code, message!, ErrorType.Conflict));
     }
 }

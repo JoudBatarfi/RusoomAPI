@@ -17,7 +17,6 @@
         {
             ArgumentNullException.ThrowIfNull(data);
             return new Result<T>(true, null, data);
-
         }
         public static Result<T> Fail(Error error)
         {
