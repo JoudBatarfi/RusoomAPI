@@ -1,9 +1,11 @@
-using Rusoom.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
 using Asp.Versioning;
-using Rusoom.Controllers;
-using Rusoom.Services.PrivacyPolicy;
+using Microsoft.EntityFrameworkCore;
 using Rusoom.Entities.Identity;
+using Rusoom.Infrastructure.Data;
+using Rusoom.Services.Authentication;
+using Rusoom.Services.PrivacyPolicy;
+using Resend;
+using Rusoom.Constants;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -69,13 +71,16 @@ builder.Services.AddApiVersioning(options =>
 .AddMvc().AddOpenApi();
 
 builder.Services.AddScoped<IPrivacyPolicyService, PrivacyPolicyService>();
+builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+builder.Services.AddTransient<IRegistrationOtpEmailSender, ResendRegistrationOtpEmailSender>();
 
+// Add Identity Configuration
 builder.Services.AddIdentityCore<Parent>(options => {
     // User
     options.User.RequireUniqueEmail = true;
     options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._+";
     // Password
-    options.Password.RequiredLength = 15;
+    options.Password.RequiredLength = ParentConstraints.MinPasswordLength;
     options.Password.RequireDigit = false;
     options.Password.RequireLowercase = false;
     options.Password.RequireUppercase = false;
@@ -89,6 +94,15 @@ builder.Services.AddIdentityCore<Parent>(options => {
     options.SignIn.RequireConfirmedAccount = false;
     options.SignIn.RequireConfirmedPhoneNumber = false; 
 }).AddEntityFrameworkStores<RusoomDbContext>();
+
+// Configure Resend
+builder.Services.AddOptions();
+builder.Services.AddHttpClient<ResendClient>();
+builder.Services.Configure<ResendClientOptions>(o =>
+{
+    o.ApiToken = builder.Configuration["Resend:ApiToken"]!;
+});
+builder.Services.AddTransient<IResend, ResendClient>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
