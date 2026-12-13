@@ -424,6 +424,14 @@ namespace Rusoom.Migrations
                     b.Property<int>("FailedAttempts")
                         .HasColumnType("int");
 
+                    b.Property<DateTimeOffset?>("InvalidatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<string>("OtpHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -431,9 +439,13 @@ namespace Rusoom.Migrations
 
                     b.HasKey("RegistrationEmailVerificationId");
 
-                    b.HasIndex("Email");
-
                     b.HasIndex("ExpiresAtUtc");
+
+                    b.HasIndex("NormalizedEmail")
+                        .IsUnique()
+                        .HasFilter("[ConsumedAtUtc] IS NULL AND [InvalidatedAtUtc] IS NULL");
+
+                    b.HasIndex("NormalizedEmail", "CreatedAtUtc");
 
                     b.ToTable("RegistrationEmailVerifications", "identity", t =>
                         {
@@ -442,6 +454,8 @@ namespace Rusoom.Migrations
                             t.HasCheckConstraint("CK_RegistrationEmailVerification_ExpiresNotBeforeCreated", "[ExpiresAtUtc] > [CreatedAtUtc]");
 
                             t.HasCheckConstraint("CK_RegistrationEmailVerification_FailedAttempts", "[FailedAttempts] >= 0");
+
+                            t.HasCheckConstraint("CK_RegistrationEmailVerification_InvalidatedNotBeforeCreated", "[InvalidatedAtUtc] IS NULL OR [InvalidatedAtUtc] >= [CreatedAtUtc]");
 
                             t.HasCheckConstraint("CK_RegistrationEmailVerification_OtpHashLength", "LEN([OtpHash]) = 64");
                         });

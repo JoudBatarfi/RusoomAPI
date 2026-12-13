@@ -1,8 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using Rusoom.Entities.Identity;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Rusoom.Constants;
 using Rusoom.Entities.Children;
+using Rusoom.Entities.Identity;
 using System.Net;
 
 namespace Rusoom.Infrastructure.Data
@@ -102,19 +102,19 @@ namespace Rusoom.Infrastructure.Data
 
             modelBuilder.Entity<Parent>()
                 .Property(parent => parent.Name)
-                .HasMaxLength(50);
+                .HasMaxLength(ParentConstraints.MaxNameLength);
 
             modelBuilder.Entity<Parent>()
                 .Property(parent => parent.CountryCode)
-                .HasMaxLength(2);
+                .HasMaxLength(ParentConstraints.CountryCodeLength);
 
             modelBuilder.Entity<Parent>()
                 .Property(parent => parent.Timezone)
-                .HasMaxLength(100);
+                .HasMaxLength(ParentConstraints.MaxTimezoneLength);
 
             modelBuilder.Entity<Parent>()
                 .Property(parent => parent.Locale)
-                .HasMaxLength(64);
+                .HasMaxLength(ParentConstraints.MaxLocaleLength);
 
             // PrivacyPolicy
             modelBuilder.Entity<PrivacyPolicy>()
@@ -150,7 +150,7 @@ namespace Rusoom.Infrastructure.Data
 
             modelBuilder.Entity<PrivacyPolicyTranslation>()
                 .Property(privacyPolicyTranslation => privacyPolicyTranslation.Locale)
-                .HasMaxLength(64);
+                .HasMaxLength(PrivacyPolicyConstraints.MaxLocaleLength);
 
             // ParentPolicyAcceptance
             modelBuilder.Entity<ParentPolicyAcceptance>()
@@ -171,7 +171,7 @@ namespace Rusoom.Infrastructure.Data
 
             modelBuilder.Entity<ParentPolicyAcceptance>()
                 .Property(parentPolicyAcceptance => parentPolicyAcceptance.Locale)
-                .HasMaxLength(64);
+                .HasMaxLength(PrivacyPolicyConstraints.MaxLocaleLength);
 
             // RefreshToken
             modelBuilder.Entity<RefreshToken>()
@@ -232,6 +232,19 @@ namespace Rusoom.Infrastructure.Data
                 .IsRequired();
 
             modelBuilder.Entity<RegistrationEmailVerification>()
+                .Property(registrationEmailVerification => registrationEmailVerification.NormalizedEmail)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            modelBuilder.Entity<RegistrationEmailVerification>()
+                .HasIndex(registrationEmailVerification => registrationEmailVerification.NormalizedEmail)
+                .IsUnique()
+                .HasFilter("[ConsumedAtUtc] IS NULL AND [InvalidatedAtUtc] IS NULL");
+
+            modelBuilder.Entity<RegistrationEmailVerification>()
+                .HasIndex(registrationEmailVerification => new { registrationEmailVerification.NormalizedEmail, registrationEmailVerification.CreatedAtUtc });
+
+            modelBuilder.Entity<RegistrationEmailVerification>()
                 .Property(registrationEmailVerification => registrationEmailVerification.OtpHash)
                 .HasMaxLength(64)
                 .IsRequired();
@@ -259,6 +272,11 @@ namespace Rusoom.Infrastructure.Data
                         "[ConsumedAtUtc] IS NULL OR [ConsumedAtUtc] >= [CreatedAtUtc]"
                     );
 
+                    table.HasCheckConstraint(
+                        "CK_RegistrationEmailVerification_InvalidatedNotBeforeCreated",
+                        "[InvalidatedAtUtc] IS NULL OR [InvalidatedAtUtc] >= [CreatedAtUtc]"
+                    );
+
 
                 });
 
@@ -275,11 +293,7 @@ namespace Rusoom.Infrastructure.Data
                 .IsRequired();
 
             modelBuilder.Entity<RegistrationEmailVerification>()
-                .HasIndex(registrationEmailVerification => registrationEmailVerification.Email);
-
-            modelBuilder.Entity<RegistrationEmailVerification>()
                 .HasIndex(registrationEmailVerification => registrationEmailVerification.ExpiresAtUtc);
-           
         }
     }
 
